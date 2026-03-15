@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>حاسبة شريط التحميل</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;700&family=Tajawal:wght@400;700;900&display=swap');
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --bg: #0a0a0a;
+    --panel: #111111;
+    --border: #222;
+    --accent: #c8a96e;
+    --accent2: #e05c2a;
+    --text: #e8e0d0;
+    --muted: #555;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Tajawal', sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 30px 16px;
+    gap: 20px;
+  }
+
+  h1 {
+    font-size: 1.4rem;
+    font-weight: 900;
+    color: var(--accent);
+    letter-spacing: 2px;
+    text-align: center;
+  }
+
+  .subtitle {
+    font-size: 0.85rem;
+    color: var(--muted);
+    text-align: center;
+    margin-top: -12px;
+  }
+
+  .upload-zone {
+    width: 100%;
+    max-width: 600px;
+    border: 2px dashed var(--border);
+    border-radius: 12px;
+    padding: 30px;
+    text-align: center;
+    cursor: pointer;
+    transition: border-color 0.2s;
+    background: var(--panel);
+  }
+
+  .upload-zone:hover { border-color: var(--accent); }
+  .upload-zone.has-image { padding: 0; border: 2px solid var(--border); overflow: hidden; }
+
+  .upload-zone input { display: none; }
+
+  .upload-icon { font-size: 2.5rem; margin-bottom: 10px; }
+  .upload-text { color: var(--muted); font-size: 0.9rem; }
+
+  #canvas-container {
+    position: relative;
+    width: 100%;
+    max-width: 600px;
+    display: none;
+  }
+
+  canvas {
+    display: block;
+    width: 100%;
+    cursor: crosshair;
+    border-radius: 10px;
+  }
+
+  .steps {
+    width: 100%;
+    max-width: 600px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .step {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 18px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    opacity: 0.4;
+    transition: opacity 0.3s, border-color 0.3s;
+  }
+
+  .step.active {
+    opacity: 1;
+    border-color: var(--accent);
+  }
+
+  .step.done {
+    opacity: 0.7;
+    border-color: #2a4a2a;
+  }
+
+  .step-num {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 1.2rem;
+    font-weight: 700;
+    color: var(--accent);
+    min-width: 28px;
+  }
+
+  .step-text { font-size: 0.95rem; }
+  .step-val {
+    margin-right: auto;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.8rem;
+    color: var(--accent2);
+  }
+
+  .result-box {
+    width: 100%;
+    max-width: 600px;
+    background: var(--panel);
+    border: 2px solid var(--accent);
+    border-radius: 12px;
+    padding: 24px;
+    text-align: center;
+    display: none;
+  }
+
+  .result-box.show { display: block; }
+
+  .result-percent {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 4rem;
+    font-weight: 700;
+    color: var(--accent);
+    line-height: 1;
+  }
+
+  .result-label {
+    font-size: 0.9rem;
+    color: var(--muted);
+    margin-top: 8px;
+  }
+
+  .result-details {
+    margin-top: 16px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  .detail-item {
+    background: #0a0a0a;
+    border-radius: 8px;
+    padding: 10px;
+  }
+
+  .detail-label { font-size: 0.75rem; color: var(--muted); }
+  .detail-val { font-family: 'IBM Plex Mono', monospace; font-size: 1rem; color: var(--text); }
+
+  .progress-visual {
+    margin-top: 16px;
+    height: 8px;
+    background: #1a1a1a;
+    border-radius: 4px;
+    overflow: hidden;
+  }
+
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent2), var(--accent));
+    border-radius: 4px;
+    transition: width 0.5s ease;
+  }
+
+  .reset-btn {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    padding: 8px 20px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-family: 'Tajawal', sans-serif;
+    font-size: 0.85rem;
+    margin-top: 14px;
+    transition: border-color 0.2s, color 0.2s;
+  }
+
+  .reset-btn:hover { border-color: var(--accent2); color: var(--accent2); }
+
+  .dot {
+    position: absolute;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+    border: 2px solid white;
+  }
+</style>
+</head>
+<body>
+
+<h1>📊 حاسبة شريط التحميل</h1>
+<p class="subtitle">حمّل الصورة وحدد نقاط الشريط</p>
+
+<div class="upload-zone" id="uploadZone">
+  <input type="file" id="fileInput" accept="image/*">
+  <div class="upload-icon">🖼️</div>
+  <div class="upload-text">اضغط لترفع صورة</div>
+</div>
+
+<div id="canvas-container">
+  <canvas id="canvas"></canvas>
+</div>
+
+<div class="steps">
+  <div class="step active" id="step1">
+    <span class="step-num">١</span>
+    <span class="step-text">اضغط على بداية الشريط (اليمين)</span>
+    <span class="step-val" id="val1">—</span>
+  </div>
+  <div class="step" id="step2">
+    <span class="step-num">٢</span>
+    <span class="step-text">اضغط على نهاية الشريط (اليسار)</span>
+    <span class="step-val" id="val2">—</span>
+  </div>
+  <div class="step" id="step3">
+    <span class="step-num">٣</span>
+    <span class="step-text">اضغط على نهاية الجزء المحمل</span>
+    <span class="step-val" id="val3">—</span>
+  </div>
+</div>
+
+<div class="result-box" id="resultBox">
+  <div class="result-percent" id="resultPercent">0%</div>
+  <div class="result-label">نسبة التحميل</div>
+  <div class="progress-visual">
+    <div class="progress-fill" id="progressFill" style="width:0%"></div>
+  </div>
+  <div class="result-details">
+    <div class="detail-item">
+      <div class="detail-label">طول الشريط الكلي</div>
+      <div class="detail-val" id="totalPx">— px</div>
+    </div>
+    <div class="detail-item">
+      <div class="detail-label">الجزء المحمل</div>
+      <div class="detail-val" id="filledPx">— px</div>
+    </div>
+  </div>
+  <button class="reset-btn" onclick="resetAll()">🔄 إعادة تعيين</button>
+</div>
+
+<script>
+  const canvas = document.getElementById('canvas');
+  const ctx = canvas.getContext('2d');
+  const uploadZone = document.getElementById('uploadZone');
+  const fileInput = document.getElementById('fileInput');
+  const canvasContainer = document.getElementById('canvas-container');
+
+  let img = new Image();
+  let clicks = [];
+  let currentStep = 0;
+  let dots = [];
+  const dotColors = ['#c8a96e', '#e05c2a', '#4caf80'];
+
+  uploadZone.addEventListener('click', () => fileInput.click());
+  fileInput.addEventListener('change', e => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = ev => {
+      img.onload = () => {
+        canvas.width = img.width;
+        canvas.height = img.height;
+        ctx.drawImage(img, 0, 0);
+        uploadZone.style.display = 'none';
+        canvasContainer.style.display = 'block';
+      };
+      img.src = ev.target.result;
+    };
+    reader.readAsDataURL(file);
+  });
+
+  canvas.addEventListener('click', e => {
+    if (currentStep >= 3) return;
+
+    const rect = canvas.getBoundingClientRect();
+    const scaleX = canvas.width / rect.width;
+    const scaleY = canvas.height / rect.height;
+    const x = (e.clientX - rect.left) * scaleX;
+    const y = (e.clientY - rect.top) * scaleY;
+
+    clicks[currentStep] = { x, y };
+
+    // Draw dot
+    ctx.drawImage(img, 0, 0);
+    // Redraw previous dots
+    clicks.forEach((c, i) => {
+      if (c) drawDot(c.x, c.y, dotColors[i]);
+    });
+
+    // Update step UI
+    const stepEl = document.getElementById(`step${currentStep + 1}`);
+    const valEl = document.getElementById(`val${currentStep + 1}`);
+    stepEl.classList.add('done');
+    stepEl.classList.remove('active');
+    valEl.textContent = `x: ${Math.round(x)}`;
+
+    currentStep++;
+
+    if (currentStep < 3) {
+      document.getElementById(`step${currentStep + 1}`).classList.add('active');
+    }
+
+    if (currentStep === 3) {
+      calculate();
+    }
+  });
+
+  function drawDot(x, y, color) {
+    ctx.beginPath();
+    ctx.arc(x, y, 8, 0, Math.PI * 2);
+    ctx.fillStyle = color;
+    ctx.fill();
+    ctx.strokeStyle = 'white';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+  }
+
+  function calculate() {
+    const start = clicks[0].x;
+    const end = clicks[1].x;
+    const filled = clicks[2].x;
+
+    const total = Math.abs(end - start);
+    const done = Math.abs(filled - start);
+    const percent = (done / total * 100).toFixed(1);
+
+    document.getElementById('resultBox').classList.add('show');
+    document.getElementById('resultPercent').textContent = percent + '%';
+    document.getElementById('progressFill').style.width = percent + '%';
+    document.getElementById('totalPx').textContent = Math.round(total) + ' px';
+    document.getElementById('filledPx').textContent = Math.round(done) + ' px';
+  }
+
+  function resetAll() {
+    clicks = [];
+    currentStep = 0;
+    ctx.drawImage(img, 0, 0);
+
+    for (let i = 1; i <= 3; i++) {
+      const s = document.getElementById(`step${i}`);
+      s.classList.remove('active', 'done');
+      document.getElementById(`val${i}`).textContent = '—';
+    }
+    document.getElementById('step1').classList.add('active');
+    document.getElementById('resultBox').classList.remove('show');
+  }
+</script>
+</body>
+</html>
